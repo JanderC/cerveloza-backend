@@ -20,9 +20,24 @@ async function listarClientesConSaldo(req, res) {
       saldosPorCliente[fila.cliente_id].push({ moneda: fila.moneda, saldo: Number(fila.saldo) });
     }
 
+    // Fechas para la antigüedad de la deuda: el consumo pendiente más viejo y el último movimiento
+    const fechasResultado = await pool.query(`
+      SELECT cliente_id,
+             MIN(fecha) FILTER (WHERE tipo = 'cargo' AND saldo_pendiente_original > 0.01) AS deuda_desde,
+             MAX(fecha) AS ultimo_movimiento,
+             MAX(fecha) FILTER (WHERE tipo = 'abono') AS ultimo_abono
+      FROM movimientos_cuenta
+      GROUP BY cliente_id
+    `);
+    const fechasPorCliente = {};
+    for (const fila of fechasResultado.rows) fechasPorCliente[fila.cliente_id] = fila;
+
     const clientes = clientesResultado.rows.map((c) => ({
       ...c,
-      saldos: saldosPorCliente[c.id] || []
+      saldos: saldosPorCliente[c.id] || [],
+      deuda_desde: saldosPorCliente[c.id] ? fechasPorCliente[c.id]?.deuda_desde || null : null,
+      ultimo_movimiento: fechasPorCliente[c.id]?.ultimo_movimiento || null,
+      ultimo_abono: fechasPorCliente[c.id]?.ultimo_abono || null
     }));
 
     res.json(clientes);
