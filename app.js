@@ -47,6 +47,7 @@ app.use('/api/clientes', clientesRoutes);
 app.use('/api/colaboraciones', colaboracionesRoutes);
 app.use('/api/financiero', require('./modules/financiero/financiero.routes'));
 app.use('/api/bloques', require('./modules/bloques/bloques.routes'));
+app.use('/api/devoluciones', require('./modules/devoluciones/devoluciones.routes'));
 
 const PORT = process.env.PORT || 4000;
 app.listen(PORT, () => {
